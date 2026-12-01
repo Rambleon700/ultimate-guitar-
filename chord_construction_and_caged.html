@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chord Construction &amp; CAGED Shapes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111215;color:#e6e8ee;font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px 40px}
+header{padding:22px 0 10px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+h1{font:400 28px/1.2 Georgia,"Times New Roman",serif;color:#ffe9cc;margin:0}
+h1 span{color:#f2a93b}
+.sub{color:#9aa1b2;margin:4px 0 0;font-size:14px}
+h2{font:400 22px/1.3 Georgia,"Times New Roman",serif;color:#ffe9cc;margin:0 0 8px}
+h3{font:500 16px/1.4 system-ui,sans-serif;color:#ffe9cc;margin:16px 0 6px}
+p{margin:0 0 10px}
+nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid #5a3d24;margin:0 0 18px}
+nav button{background:#181a20;color:#9aa1b2;border:1px solid #5a3d24;border-bottom:none;border-radius:8px 8px 0 0;padding:9px 16px;font-size:14px;cursor:pointer}
+nav button[aria-selected="true"]{background:#242832;color:#f2a93b;border-color:#8a5a2b}
+button,select,input[type=number]{background:#242832;color:#e6e8ee;border:1px solid #5a3d24;border-radius:6px;padding:6px 11px;font:inherit;font-size:14px;cursor:pointer}
+button:hover,select:hover{border-color:#f2a93b}
+button:focus-visible,select:focus-visible,input:focus-visible,svg g:focus-visible{outline:2px solid #f2a93b;outline-offset:2px}
+button.on{background:#3a2c14;border-color:#f2a93b;color:#ffe9cc}
+input[type=range]{accent-color:#f2a93b;width:100%}
+input[type=number]{width:70px;cursor:text}
+.pane{display:none}
+.pane.on{display:block}
+.card{background:#181a20;border:1px solid #5a3d24;border-radius:10px;padding:18px;margin:0 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 12px;color:#9aa1b2;font-size:14px}
+.row label{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:220px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:#242832;color:#ffe9cc;text-align:left;padding:7px 9px;font-weight:500;border-bottom:2px solid #5a3d24;white-space:nowrap}
+td{padding:6px 9px;border-bottom:1px solid #2a2e38;vertical-align:middle}
+tr:hover td{background:#1d2028}
+.n{display:inline-block;min-width:32px;text-align:center;padding:1px 6px;border-radius:4px;background:#242832;color:#ffe9cc;margin-right:3px;font-variant-numeric:tabular-nums}
+.n.r{background:#f2a93b;color:#111215}
+.f{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;color:#ffe9cc}
+.amber{color:#f2a93b}
+.muted{color:#9aa1b2}
+.quote{border-left:3px solid #f2a93b;padding:6px 14px;margin:12px 0;color:#ffe9cc;background:#1d2028}
+.msg{min-height:26px;color:#ffe9cc;margin:6px 0 0}
+.big{font:400 24px/1.2 Georgia,serif;color:#ffe9cc}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#9aa1b2;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.seg{display:inline-flex}
+.seg button{border-radius:0}
+.seg button:first-child{border-radius:6px 0 0 6px}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.small{font-size:13px}
+@media (max-width:600px){h1{font-size:23px}nav button{padding:8px 11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<h1>Chord construction <span>&amp;</span> CAGED shapes</h1>
+<p class="sub">From &ldquo;a chord is a stack of notes&rdquo; to the five shapes that cover the whole neck.</p>
+</div>
+<div class="row" style="margin:0">
+<span>Note spelling</span>
+<div class="seg" role="group" aria-label="Note spelling">
+<button id="spSharp" class="on" type="button">Sharps</button>
+<button id="spFlat" type="button">Flats</button>
+</div>
+</div>
+</header>
+
+<nav role="tablist" aria-label="Sections">
+<button role="tab" id="tab-learn" data-act="tab" data-tab="learn" aria-selected="true">Tutorial</button>
+<button role="tab" id="tab-builder" data-act="tab" data-tab="builder" aria-selected="false">Chord builder</button>
+<button role="tab" id="tab-fret" data-act="tab" data-tab="fret" aria-selected="false">Fretboard shapes</button>
+<button role="tab" id="tab-tables" data-act="tab" data-tab="tables" aria-selected="false">Shape tables</button>
+</nav>
+
+<!-- ============ TUTORIAL ============ -->
+<section id="pane-learn" class="pane on" aria-labelledby="tab-learn">
+<div class="card">
+<h2>1. A scale is a ladder</h2>
+<p>Imagine a ladder with 7 steps. That ladder is called a <b>scale</b>. Here it is in the key of C. Tap a step to hear it and add it to your stack.</p>
+<svg id="ladder" viewBox="0 0 680 150" width="100%" role="group" aria-label="C major scale ladder, seven steps"></svg>
+<div class="row">
+<button type="button" id="lad135">Stack steps 1 - 3 - 5</button>
+<button type="button" id="lad1357">Add the 7th</button>
+<button type="button" id="ladClear">Clear</button>
+<button type="button" id="ladPlay">Play stack</button>
+</div>
+<div class="msg" id="ladMsg" aria-live="polite"></div>
+</div>
+
+<div class="card">
+<h2>2. A chord is a snack made from steps</h2>
+<p>The basic recipe: take step 1, skip one, take step 3, skip one, take step 5. In C that gives C + E + G, which is a <b>C chord</b>. The three notes have names: <b>1</b> is the root, <b>3</b> is the &ldquo;third&rdquo;, <b>5</b> is the &ldquo;fifth&rdquo;.</p>
+<p>Try the same trick from other steps on the ladder above (for example 2 - 4 - 6, or 5 - 7 - 2). Every &ldquo;skip one&rdquo; stack is a chord that belongs to the key of C.</p>
+</div>
+
+<div class="card">
+<h2>3. Mood switches</h2>
+<p>A <b>&flat;</b> (flat) means slide down one fret. A <b>&sharp;</b> (sharp) means slide up one fret. Slide one note of the snack and the mood changes. Pick a mood:</p>
+<div class="row" id="moodBtns"></div>
+<div class="quote" id="moodOut"></div>
+<div class="scroll"><table id="triadTable"></table></div>
+</div>
+
+<div class="card">
+<h2>4. The extra topping</h2>
+<p>Add a fourth note on top of the three and you get a richer sound. These are all shown in C.</p>
+<div class="scroll"><table id="sevenTable"></table></div>
+</div>
+
+<div class="card">
+<h2>5. Three guitar-sized secrets</h2>
+<ol>
+<li><b>Six strings, three notes.</b> A guitar has 6 strings but a chord needs only 3 or more different notes, so some are repeated. An open C chord is C, E, G, C, E, and that is fine.</li>
+<li><b>Order doesn&rsquo;t matter.</b> E-G-C or G-C-E is still a C chord. Rearranging the notes is called an <i>inversion</i>.</li>
+<li><b>Slash chords.</b> C/G means play a C chord with G as the lowest note.</li>
+</ol>
+</div>
+
+<div class="card">
+<h2>6. From formula to fretboard</h2>
+<p>A guitar is tuned in fixed steps, so a chord <i>shape</i> is just a formula frozen onto the neck. Hold the same shape one fret higher and every note rises one semitone, so the whole chord moves up and its name changes.</p>
+<p>Five open chords, <b>C, A, G, E and D</b>, have shapes that fit together like jigsaw pieces along the neck. Together they are called the <b>CAGED system</b>, and between them they give you every major chord in five places. You can slide each one with a capo or a barre.</p>
+<div class="row">
+<button type="button" data-act="tab" data-tab="fret">Open the fretboard slider</button>
+<button type="button" data-act="tab" data-tab="tables">See the shape tables</button>
+</div>
+<div class="quote">Pick a root, count steps up the ladder (1, 3, 5), squish or stretch a note by one fret (&flat; or &sharp;) to change the mood, and the name on the paper tells you what you did.</div>
+</div>
+</section>
+
+<!-- ============ CHORD BUILDER ============ -->
+<section id="pane-builder" class="pane" aria-labelledby="tab-builder">
+<div class="card">
+<h2>Chord builder</h2>
+<p>Pick a root and every chord formula is worked out for you. Semitones are the number of frets above the root.</p>
+<div class="row">
+<label>Root <select id="cbRoot"></select></label>
+<button type="button" id="cbCsv">Download CSV</button>
+</div>
+<div class="scroll"><table id="cbTable"></table></div>
+</div>
+</section>
+
+<!-- ============ FRETBOARD ============ -->
+<section id="pane-fret" class="pane" aria-labelledby="tab-fret">
+<div class="card">
+<h2>CAGED fretboard</h2>
+<div class="row">
+<label>Shape <select id="fbShape"></select></label>
+<label>Chord <select id="fbQual"></select></label>
+<label class="grow">Capo / barre fret <input type="range" id="fbFret" min="0" max="12" value="0" aria-label="Capo or barre fret"><b id="fbFretVal" class="amber" style="min-width:22px">0</b></label>
+</div>
+<div class="row">
+<span>Dot labels</span>
+<div class="seg" role="group" aria-label="Dot labels">
+<button type="button" id="labDeg" class="on">Steps</button>
+<button type="button" id="labNote">Notes</button>
+</div>
+<button type="button" id="fbStrum">Strum</button>
+</div>
+<div class="scroll"><svg id="fb" viewBox="0 0 900 270" width="100%" style="min-width:640px" role="img" aria-label="Guitar fretboard showing the chosen chord shape"></svg></div>
+<div class="legend">
+<span><i style="background:#f2a93b"></i>root</span>
+<span><i style="background:#4f9be0"></i>other chord tones</span>
+<span><i style="border:2px solid #4cc38a"></i>open string</span>
+<span><i style="background:#e5534b"></i>muted (&times;)</span>
+<span>High e string at the top, low E at the bottom.</span>
+</div>
+<div style="margin-top:12px">
+<div class="big" id="fbName"></div>
+<div id="fbInfo" class="muted"></div>
+<div id="fbElse" class="row" style="margin-top:10px"></div>
+</div>
+</div>
+<div class="card small muted">
+Slide to fret 0 to see the normal open chord. Higher numbers show the same shape held with a capo or barre. E and A shapes are the practical barre shapes; C, G and D shapes are awkward to barre fully, so players often use them with a capo.
+</div>
+</section>
+
+<!-- ============ TABLES ============ -->
+<section id="pane-tables" class="pane" aria-labelledby="tab-tables">
+<div class="card">
+<h2>A. Where does each shape sit for a chosen chord?</h2>
+<div class="row">
+<label>Chord root <select id="locRoot"></select></label>
+</div>
+<div class="scroll"><table id="locTable"></table></div>
+<p class="msg" id="locOrder"></p>
+</div>
+<div class="card">
+<h2>B. Shape library</h2>
+<p class="muted small">Open-position fingerings in standard tuning (E A D G B e, low to high; x = muted). Set a capo / barre fret to see the chord and notes at that position.</p>
+<div class="row">
+<label>Capo / barre fret <input type="number" id="libFret" min="0" max="12" value="0"></label>
+<button type="button" id="libCsv">Download CSV</button>
+</div>
+<div class="scroll"><table id="libTable"></table></div>
+</div>
+</section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  var FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  var spell = 0;
+  function nm(pc) { return (spell ? FLAT : SHARP)[((pc % 12) + 12) % 12]; }
+  var OPEN_PC = [4, 9, 2, 7, 11, 4];
+  var OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+  var STRNAME = ['E', 'A', 'D', 'G', 'B', 'e'];
+  var DEG = { 0: '1', 2: '2', 3: '\u266D3', 4: '3', 5: '4', 6: '\u266D5', 7: '5', 8: '\u266F5', 9: '6', 10: '\u266D7', 11: '7' };
+
+  var CHORDS = [
+    ['Triad', 'Major', 'X', '1 - 3 - 5', 'happy', [0, 4, 7]],
+    ['Triad', 'Minor', 'Xm, X-', '1 - \u266D3 - 5', 'sad', [0, 3, 7]],
+    ['Triad', 'Diminished', 'Xdim, X\u00B0', '1 - \u266D3 - \u266D5', 'spooky', [0, 3, 6]],
+    ['Triad', 'Augmented', 'Xaug, X+', '1 - 3 - \u266F5', 'dreamy', [0, 4, 8]],
+    ['Triad', 'Suspended 2', 'Xsus2', '1 - 2 - 5', 'floaty', [0, 2, 7]],
+    ['Triad', 'Suspended 4', 'Xsus4', '1 - 4 - 5', '\u201Cwhat happens next?\u201D', [0, 5, 7]],
+    ['4-note', 'Dominant 7', 'X7', '1 - 3 - 5 - \u266D7', 'bluesy, wants to move', [0, 4, 7, 10]],
+    ['4-note', 'Major 7', 'Xmaj7, X\u0394', '1 - 3 - 5 - 7', 'smooth, jazzy', [0, 4, 7, 11]],
+    ['4-note', 'Minor 7', 'Xm7, X-7', '1 - \u266D3 - 5 - \u266D7', 'mellow', [0, 3, 7, 10]],
+    ['4-note', 'Half-diminished', 'Xm7\u266D5, X\u00F8', '1 - \u266D3 - \u266D5 - \u266D7', 'tense', [0, 3, 6, 10]],
+    ['4-note', 'Add 9', 'Xadd9', '1 - 3 - 5 - 9', 'sparkly', [0, 4, 7, 2]],
+    ['4-note', '6', 'X6', '1 - 3 - 5 - 6', 'sweet, old-fashioned', [0, 4, 7, 9]]
+  ];
+
+  var N = null;
+  var QK = ['maj', 'min', '7', 'maj7', 'm7', 'sus4'];
+  var QN = { maj: 'Major', min: 'Minor', '7': 'Dominant 7', maj7: 'Major 7', m7: 'Minor 7', sus4: 'Suspended 4' };
+  var QF = { maj: '1 - 3 - 5', min: '1 - \u266D3 - 5', '7': '1 - 3 - 5 - \u266D7', maj7: '1 - 3 - 5 - 7', m7: '1 - \u266D3 - 5 - \u266D7', sus4: '1 - 4 - 5' };
+  var QSUF = { maj: '', min: 'm', '7': '7', maj7: 'maj7', m7: 'm7', sus4: 'sus4' };
+  var ORDER = ['C', 'A', 'G', 'E', 'D'];
+  var SHAPES = {
+    C: { base: 0, fr: { maj: [N,3,2,0,1,0], min: [N,3,1,0,1,N], '7': [N,3,2,3,1,0], maj7: [N,3,2,0,0,0], m7: [N,3,1,3,1,3], sus4: [N,3,3,0,1,1] } },
+    A: { base: 9, fr: { maj: [N,0,2,2,2,0], min: [N,0,2,2,1,0], '7': [N,0,2,0,2,0], maj7: [N,0,2,1,2,0], m7: [N,0,2,0,1,0], sus4: [N,0,2,2,3,0] } },
+    G: { base: 7, fr: { maj: [3,2,0,0,0,3], min: [3,1,0,0,3,3], '7': [3,2,0,0,0,1], maj7: [3,2,0,0,0,2], m7: [3,1,0,0,3,1], sus4: [3,3,0,0,1,3] } },
+    E: { base: 4, fr: { maj: [0,2,2,1,0,0], min: [0,2,2,0,0,0], '7': [0,2,0,1,0,0], maj7: [0,2,1,1,0,0], m7: [0,2,0,0,0,0], sus4: [0,2,2,2,0,0] } },
+    D: { base: 2, fr: { maj: [N,N,0,2,3,2], min: [N,N,0,2,3,1], '7': [N,N,0,2,1,2], maj7: [N,N,0,2,2,2], m7: [N,N,0,2,1,1], sus4: [N,N,0,2,3,3] } }
+  };
+
+  var S = { shape: 'C', q: 'maj', f: 0, lab: 'deg' };
+  var locRootPc = 7, cbRootPc = 0, libFret = 0, mood = 0;
+  var lad = [false, false, false, false, false, false, false];
+  var LADNOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var LADMIDI = [60, 62, 64, 65, 67, 69, 71];
+  var LADNAMES = {
+    '1,3,5': 'C major', '2,4,6': 'D minor', '3,5,7': 'E minor', '1,4,6': 'F major',
+    '2,5,7': 'G major', '1,3,6': 'A minor', '2,4,7': 'B diminished', '1,3,5,7': 'C major 7'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function mod12(n) { return ((n % 12) + 12) % 12; }
+
+  /* ---------------- audio (Karplus-Strong) ---------------- */
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) { return null; }
+      ac = new C();
+    }
+    if (ac.state === 'suspended') { ac.resume(); }
+    return ac;
+  }
+  function ks(c, freq, dur) {
+    var sr = c.sampleRate, n = Math.max(2, Math.round(sr / freq)), len = Math.floor(sr * dur);
+    var buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0), line = new Float32Array(n), i, p = 0;
+    for (i = 0; i < n; i++) { line[i] = Math.random() * 2 - 1; }
+    for (i = 0; i < len; i++) {
+      var a = line[p], b = line[(p + 1) % n];
+      d[i] = a;
+      line[p] = (a + b) * 0.5 * 0.996;
+      p = (p + 1) % n;
+    }
+    return buf;
+  }
+  function playMidis(list, gap) {
+    var c = ctx(), i;
+    if (!c) { return; }
+    var t = c.currentTime + 0.03;
+    for (i = 0; i < list.length; i++) {
+      var fq = 440 * Math.pow(2, (list[i] - 69) / 12);
+      var src = c.createBufferSource(), g = c.createGain();
+      src.buffer = ks(c, fq, 2.2);
+      g.gain.value = 0.2;
+      src.connect(g); g.connect(c.destination);
+      src.start(t + i * gap);
+    }
+  }
+  function chordMidis(rootPc, iv) {
+    var out = [], prev = -1, i, m;
+    for (i = 0; i < iv.length; i++) {
+      m = 48 + rootPc + iv[i];
+      while (m <= prev) { m += 12; }
+      out.push(m); prev = m;
+    }
+    return out;
+  }
+
+  /* ---------------- tutorial ---------------- */
+  function ladKey() {
+    var a = [], i;
+    for (i = 0; i < 7; i++) { if (lad[i]) { a.push(i + 1); } }
+    return a;
+  }
+  function renderLadder() {
+    var s = '', i, x, on;
+    var sel = ladKey();
+    for (i = 0; i < 7; i++) {
+      x = 20 + i * 92; on = lad[i];
+      s += '<g tabindex="0" role="button" aria-pressed="' + on + '" aria-label="Step ' + (i + 1) + ', note ' + LADNOTES[i] + '" data-act="step" data-i="' + i + '" style="cursor:pointer">';
+      s += '<text x="' + (x + 36) + '" y="26" text-anchor="middle" font-size="13" fill="#9aa1b2">step ' + (i + 1) + '</text>';
+      s += '<rect x="' + x + '" y="38" width="72" height="56" rx="8" fill="' + (on ? '#f2a93b' : '#242832') + '" stroke="' + (on ? '#ffe9cc' : '#8a5a2b') + '" stroke-width="1.5"/>';
+      s += '<text x="' + (x + 36) + '" y="74" text-anchor="middle" font-size="22" font-family="Georgia,serif" fill="' + (on ? '#111215' : '#ffe9cc') + '">' + LADNOTES[i] + '</text>';
+      s += '</g>';
+      if (on) {
+        s += '<text x="' + (x + 36) + '" y="118" text-anchor="middle" font-size="12" fill="#f2a93b">' + (['root', '3rd', '5th', '7th'][sel.indexOf(i + 1)] || '') + '</text>';
+      }
+    }
+    $('ladder').innerHTML = s;
+    var k = sel.join(',');
+    var msg;
+    if (!sel.length) { msg = 'Tap steps to stack notes.'; }
+    else {
+      var names = [], j;
+      for (j = 0; j < sel.length; j++) { names.push(LADNOTES[sel[j] - 1]); }
+      msg = names.join(' + ') + (LADNAMES[k] ? ' = ' + LADNAMES[k] + ' chord' : '');
+      if (!LADNAMES[k] && sel.length === 3) { msg += ' (try skipping one step each time)'; }
+    }
+    $('ladMsg').textContent = msg;
+  }
+  function playLadder() {
+    var list = [], i;
+    for (i = 0; i < 7; i++) { if (lad[i]) { list.push(LADMIDI[i]); } }
+    playMidis(list, 0.05);
+  }
+  function renderMood() {
+    var i, h = '', ch, sel = [0, 1, 2, 3, 4, 5];
+    for (i = 0; i < sel.length; i++) {
+      h += '<button type="button" data-act="mood" data-i="' + i + '"' + (i === mood ? ' class="on"' : '') + '>' + CHORDS[i][1] + '</button>';
+    }
+    $('moodBtns').innerHTML = h;
+    ch = CHORDS[mood];
+    var maj = [0, 4, 7], roles = ['root', '3rd', '5th'], notes = [], k, ch2 = [];
+    for (k = 0; k < 3; k++) { notes.push(nm(ch[5][k])); }
+    for (k = 0; k < 3; k++) {
+      var d = ch[5][k] - maj[k];
+      if (d !== 0) {
+        ch2.push('the ' + roles[k] + ' slides ' + (d < 0 ? 'down' : 'up') + ' ' + Math.abs(d) + (Math.abs(d) === 1 ? ' fret' : ' frets') + ' (' + nm(maj[k]) + ' to ' + nm(ch[5][k]) + ')');
+      }
+    }
+    $('moodOut').innerHTML = '<b>C ' + ch[1].toLowerCase() + '</b> &mdash; formula ' + esc(ch[3]) + ', notes ' + notes.join(' ') + '. ' +
+      (ch2.length ? 'Compared with C major, ' + ch2.join(' and ') + '. It sounds ' + ch[4] + '.' : 'This is the happy default. It sounds ' + ch[4] + '.');
+  }
+
+  /* ---------------- chord tables ---------------- */
+  function chordRows(rootPc, type, withPlay) {
+    var h = '<tr><th>Chord</th><th>Symbols</th><th>Formula</th><th>Mood</th><th>Semitones</th><th>Notes</th>' + (withPlay ? '<th class="nocsv">Hear</th>' : '') + '</tr>';
+    var i, j, c, notes, nh, csv, rn = nm(rootPc);
+    for (i = 0; i < CHORDS.length; i++) {
+      c = CHORDS[i];
+      if (type && c[0] !== type) { continue; }
+      nh = ''; csv = [];
+      for (j = 0; j < c[5].length; j++) {
+        nh += '<span class="n' + (j === 0 ? ' r' : '') + '">' + nm(rootPc + c[5][j]) + '</span>';
+        csv.push(nm(rootPc + c[5][j]));
+      }
+      h += '<tr><td><b>' + rn + ' ' + c[1].toLowerCase() + '</b></td><td>' + esc(c[2].replace(/X/g, rn)) + '</td><td>' + esc(c[3]) + '</td><td class="muted">' + esc(c[4]) + '</td>' +
+        '<td class="muted">' + c[5].join(', ') + '</td><td data-csv="' + csv.join(' ') + '">' + nh + '</td>' +
+        (withPlay ? '<td class="nocsv"><button type="button" data-act="play" data-m="' + chordMidis(rootPc, c[5]).join(',') + '" aria-label="Play ' + rn + ' ' + c[1] + '">Play</button></td>' : '') + '</tr>';
+    }
+    return h;
+  }
+  function renderTables() {
+    $('triadTable').innerHTML = chordRows(0, 'Triad', true);
+    $('sevenTable').innerHTML = chordRows(0, '4-note', true);
+    $('cbTable').innerHTML = chordRows(cbRootPc, null, true);
+  }
+
+  /* ---------------- shapes ---------------- */
+  function voicing(sh, q, f) {
+    var fr = SHAPES[sh].fr[q], root = mod12(SHAPES[sh].base + f), out = [], i, o, pc;
+    for (i = 0; i < 6; i++) {
+      o = fr[i];
+      if (o === null) { out.push(null); continue; }
+      pc = mod12(OPEN_PC[i] + f + o);
+      out.push({ fr: f + o, pc: pc, deg: DEG[mod12(pc - root)] || '?', isRoot: mod12(pc - root) === 0 });
+    }
+    return out;
+  }
+  function voicingMidis(v) {
+    var out = [], i;
+    for (i = 0; i < 6; i++) { if (v[i]) { out.push(OPEN_MIDI[i] + v[i].fr); } }
+    return out;
+  }
+  function fretFor(rootPc, sh) { return mod12(rootPc - SHAPES[sh].base); }
+
+  function drawFret() {
+    var FX = 60, FW = 52, SY = 50, SP = 32, NF = 15, i, s = '', v = voicing(S.shape, S.q, S.f), f = S.f;
+    s += '<rect x="' + FX + '" y="' + (SY - 22) + '" width="' + (NF * FW) + '" height="' + (5 * SP + 44) + '" rx="3" fill="#2b2118"/>';
+    var inl = [3, 5, 7, 9, 15];
+    for (i = 0; i < inl.length; i++) { s += '<circle cx="' + (FX + (inl[i] - 0.5) * FW) + '" cy="' + (SY + 2.5 * SP) + '" r="7" fill="#4a3c28"/>'; }
+    s += '<circle cx="' + (FX + 11.5 * FW) + '" cy="' + (SY + 1.5 * SP) + '" r="7" fill="#4a3c28"/><circle cx="' + (FX + 11.5 * FW) + '" cy="' + (SY + 3.5 * SP) + '" r="7" fill="#4a3c28"/>';
+    for (i = 0; i <= NF; i++) {
+      s += '<line x1="' + (FX + i * FW) + '" y1="' + (SY - 22) + '" x2="' + (FX + i * FW) + '" y2="' + (SY + 5 * SP + 22) + '" stroke="' + (i === 0 ? '#e6dcc8' : '#7d828f') + '" stroke-width="' + (i === 0 ? 6 : 2) + '"/>';
+      if (i > 0) { s += '<text x="' + (FX + (i - 0.5) * FW) + '" y="' + (SY + 5 * SP + 42) + '" text-anchor="middle" font-size="12" fill="#9aa1b2">' + i + '</text>'; }
+    }
+    for (i = 0; i < 6; i++) {
+      var y = SY + (5 - i) * SP;
+      s += '<line x1="' + FX + '" y1="' + y + '" x2="' + (FX + NF * FW) + '" y2="' + y + '" stroke="#c9b88a" stroke-width="' + (3.2 - i * 0.45).toFixed(2) + '"/>';
+      s += '<text x="10" y="' + (y + 4) + '" font-size="12" fill="#9aa1b2">' + STRNAME[i] + '</text>';
+    }
+    var first = 0;
+    while (first < 6 && v[first] === null) { first++; }
+    if (f > 0) {
+      s += '<rect x="' + (FX + (f - 1) * FW + 7) + '" y="' + (SY - 15) + '" width="' + (FW - 14) + '" height="' + ((5 - first) * SP + 30) + '" rx="12" fill="#f2a93b" fill-opacity="0.2" stroke="#f2a93b" stroke-opacity="0.7"/>';
+    }
+    for (i = 0; i < 6; i++) {
+      var yy = SY + (5 - i) * SP, d = v[i];
+      if (d === null) {
+        s += '<text x="34" y="' + (yy + 6) + '" text-anchor="middle" font-size="18" font-weight="bold" fill="#e5534b">\u00D7</text>';
+        continue;
+      }
+      var lbl = S.lab === 'deg' ? d.deg : nm(d.pc), fill = d.isRoot ? '#f2a93b' : '#4f9be0', tc = d.isRoot ? '#111215' : '#0b1220';
+      if (d.fr === 0) {
+        s += '<circle cx="34" cy="' + yy + '" r="12" fill="#181a20" stroke="#4cc38a" stroke-width="2.5"/>';
+        s += '<text x="34" y="' + (yy + 4) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="' + (d.isRoot ? '#f2a93b' : '#4cc38a') + '">' + lbl + '</text>';
+      } else {
+        var cx = FX + (d.fr - 0.5) * FW;
+        s += '<circle cx="' + cx + '" cy="' + yy + '" r="13" fill="' + fill + '"/>';
+        s += '<text x="' + cx + '" y="' + (yy + 4) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + tc + '">' + lbl + '</text>';
+      }
+    }
+    $('fb').innerHTML = s;
+
+    var root = mod12(SHAPES[S.shape].base + f), played = [], k;
+    for (k = 0; k < 6; k++) { if (v[k]) { played.push(nm(v[k].pc)); } }
+    $('fbName').textContent = nm(root) + ' ' + QN[S.q].toLowerCase() + (QSUF[S.q] ? '   (' + nm(root) + QSUF[S.q] + ')' : '');
+    $('fbInfo').innerHTML = 'Formula ' + esc(QF[S.q]) + ' &middot; ' + (f === 0 ? 'open position' : 'capo or barre at fret ' + f) + '<br>Strings low to high: ' + played.join(' \u2013 ');
+    var el = '<span class="muted">Same chord in the other shapes:</span>', sh;
+    for (k = 0; k < ORDER.length; k++) {
+      sh = ORDER[k];
+      var ff = fretFor(root, sh);
+      el += '<button type="button" data-act="go" data-shape="' + sh + '" data-q="' + S.q + '" data-f="' + ff + '"' + (sh === S.shape && ff === f ? ' class="on"' : '') + '>' + sh + '-shape, ' + (ff === 0 ? 'open' : 'fret ' + ff) + '</button>';
+    }
+    $('fbElse').innerHTML = el;
+    $('fbFret').value = f; $('fbFretVal').textContent = f;
+    $('fbShape').value = S.shape; $('fbQual').value = S.q;
+    $('labDeg').className = S.lab === 'deg' ? 'on' : ''; $('labNote').className = S.lab === 'note' ? 'on' : '';
+  }
+
+  function renderLoc() {
+    var h = '<tr><th>Shape</th><th>Open chord</th><th>Barre / capo fret</th><th>Order up the neck</th><th>Position</th><th class="nocsv">View</th></tr>', i, sh, fr = [], rank = {}, sorted;
+    for (i = 0; i < ORDER.length; i++) { fr.push({ sh: ORDER[i], f: fretFor(locRootPc, ORDER[i]) }); }
+    sorted = fr.slice().sort(function (a, b) { return a.f - b.f; });
+    for (i = 0; i < sorted.length; i++) { rank[sorted[i].sh] = i + 1; }
+    for (i = 0; i < fr.length; i++) {
+      sh = fr[i].sh;
+      h += '<tr><td><b>' + sh + '-shape</b></td><td>' + sh + '</td><td>' + fr[i].f + '</td><td>' + rank[sh] + '</td><td>' + (fr[i].f === 0 ? 'Open' : 'Barre at ' + fr[i].f) +
+        '</td><td class="nocsv"><button type="button" data-act="go" data-shape="' + sh + '" data-q="maj" data-f="' + fr[i].f + '">Show</button></td></tr>';
+    }
+    $('locTable').innerHTML = h;
+    var line = [];
+    for (i = 0; i < sorted.length; i++) { line.push(sorted[i].sh + (sorted[i].f === 0 ? ' (open)' : ' (' + sorted[i].f + ')')); }
+    $('locOrder').innerHTML = '<span class="muted">' + nm(locRootPc) + ' major up the neck:</span> <b class="amber">' + line.join(' \u2192 ') + '</b>';
+  }
+
+  function libRows() {
+    var rows = [], i, j, sh, q, v, f = libFret, root, nh, csv, fretStr, notes;
+    for (i = 0; i < ORDER.length; i++) {
+      sh = ORDER[i];
+      for (j = 0; j < QK.length; j++) {
+        q = QK[j];
+        v = voicing(sh, q, f);
+        root = mod12(SHAPES[sh].base + f);
+        fretStr = []; nh = ''; csv = [];
+        var k;
+        for (k = 0; k < 6; k++) {
+          fretStr.push(SHAPES[sh].fr[q][k] === null ? 'x' : SHAPES[sh].fr[q][k]);
+          if (v[k]) { nh += '<span class="n' + (v[k].isRoot ? ' r' : '') + '">' + nm(v[k].pc) + '</span>'; csv.push(nm(v[k].pc)); }
+        }
+        rows.push({ sh: sh, q: q, root: root, frets: fretStr.join(' '), nh: nh, csv: csv.join(' ') });
+      }
+    }
+    return rows;
+  }
+  function renderLib() {
+    var rows = libRows(), h = '<tr><th>Shape</th><th>Quality</th><th>Formula</th><th>Open frets (E A D G B e)</th><th>Chord at this fret</th><th>Notes played</th><th class="nocsv">View</th></tr>', i, r;
+    for (i = 0; i < rows.length; i++) {
+      r = rows[i];
+      h += '<tr><td>' + r.sh + '-shape</td><td>' + QN[r.q] + '</td><td>' + esc(QF[r.q]) + '</td><td class="f">' + r.frets + '</td><td><b>' + nm(r.root) + QSUF[r.q] + '</b></td><td data-csv="' + r.csv + '">' + r.nh +
+        '</td><td class="nocsv"><button type="button" data-act="go" data-shape="' + r.sh + '" data-q="' + r.q + '" data-f="' + libFret + '">Show</button></td></tr>';
+    }
+    $('libTable').innerHTML = h;
+  }
+
+  /* ---------------- helpers ---------------- */
+  function fillRoot(sel, val) {
+    var h = '', i;
+    for (i = 0; i < 12; i++) { h += '<option value="' + i + '">' + nm(i) + '</option>'; }
+    sel.innerHTML = h; sel.value = String(val);
+  }
+  function showTab(id) {
+    var ids = ['learn', 'builder', 'fret', 'tables'], i;
+    for (i = 0; i < ids.length; i++) {
+      $('pane-' + ids[i]).className = 'pane' + (ids[i] === id ? ' on' : '');
+      $('tab-' + ids[i]).setAttribute('aria-selected', ids[i] === id ? 'true' : 'false');
+    }
+    window.scrollTo(0, 0);
+  }
+  function go(sh, q, f) {
+    S.shape = sh; S.q = q; S.f = f;
+    drawFret(); showTab('fret');
+  }
+  function csvFrom(tableId, name) {
+    var t = $(tableId), rows = t.getElementsByTagName('tr'), out = [], i, j, cells, line, c, txt;
+    for (i = 0; i < rows.length; i++) {
+      cells = rows[i].children; line = [];
+      for (j = 0; j < cells.length; j++) {
+        c = cells[j];
+        if (c.className && c.className.indexOf('nocsv') >= 0) { continue; }
+        txt = c.getAttribute('data-csv') || c.textContent;
+        line.push('"' + String(txt).replace(/"/g, '""') + '"');
+      }
+      out.push(line.join(','));
+    }
+    var blob = new Blob(['\uFEFF' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  function renderAll() {
+    fillRoot($('cbRoot'), cbRootPc); fillRoot($('locRoot'), locRootPc);
+    renderLadder(); renderMood(); renderTables(); drawFret(); renderLoc(); renderLib();
+  }
+
+  /* ---------------- events ---------------- */
+  function onAct(el) {
+    var a = el.getAttribute('data-act'), i;
+    if (a === 'tab') { showTab(el.getAttribute('data-tab')); }
+    else if (a === 'go') { go(el.getAttribute('data-shape'), el.getAttribute('data-q'), parseInt(el.getAttribute('data-f'), 10)); }
+    else if (a === 'play') { playMidis(el.getAttribute('data-m').split(',').map(function (x) { return parseInt(x, 10); }), 0.06); }
+    else if (a === 'mood') { mood = parseInt(el.getAttribute('data-i'), 10); renderMood(); }
+    else if (a === 'step') {
+      i = parseInt(el.getAttribute('data-i'), 10);
+      lad[i] = !lad[i]; renderLadder();
+      if (lad[i]) { playMidis([LADMIDI[i]], 0); }
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== document) {
+      if (t.getAttribute && t.getAttribute('data-act')) { onAct(t); return; }
+      t = t.parentNode;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.getAttribute && t.getAttribute('data-act') === 'step') { e.preventDefault(); onAct(t); }
+  });
+
+  function init() {
+    var h = '', i;
+    for (i = 0; i < ORDER.length; i++) { h += '<option value="' + ORDER[i] + '">' + ORDER[i] + '-shape</option>'; }
+    $('fbShape').innerHTML = h;
+    h = '';
+    for (i = 0; i < QK.length; i++) { h += '<option value="' + QK[i] + '">' + QN[QK[i]] + '</option>'; }
+    $('fbQual').innerHTML = h;
+
+    $('spSharp').onclick = function () { spell = 0; $('spSharp').className = 'on'; $('spFlat').className = ''; renderAll(); };
+    $('spFlat').onclick = function () { spell = 1; $('spFlat').className = 'on'; $('spSharp').className = ''; renderAll(); };
+    $('lad135').onclick = function () { lad = [true, false, true, false, true, false, false]; renderLadder(); playLadder(); };
+    $('lad1357').onclick = function () { lad[0] = lad[2] = lad[4] = lad[6] = true; renderLadder(); playLadder(); };
+    $('ladClear').onclick = function () { lad = [false, false, false, false, false, false, false]; renderLadder(); };
+    $('ladPlay').onclick = playLadder;
+    $('cbRoot').onchange = function () { cbRootPc = parseInt(this.value, 10); renderTables(); };
+    $('cbCsv').onclick = function () { csvFrom('cbTable', 'chord_builder_' + nm(cbRootPc) + '.csv'); };
+    $('fbShape').onchange = function () { S.shape = this.value; drawFret(); };
+    $('fbQual').onchange = function () { S.q = this.value; drawFret(); };
+    $('fbFret').oninput = function () { S.f = parseInt(this.value, 10); drawFret(); };
+    $('labDeg').onclick = function () { S.lab = 'deg'; drawFret(); };
+    $('labNote').onclick = function () { S.lab = 'note'; drawFret(); };
+    $('fbStrum').onclick = function () { playMidis(voicingMidis(voicing(S.shape, S.q, S.f)), 0.045); };
+    $('locRoot').onchange = function () { locRootPc = parseInt(this.value, 10); renderLoc(); };
+    $('libFret').oninput = function () {
+      var n = parseInt(this.value, 10);
+      if (isNaN(n)) { return; }
+      libFret = Math.max(0, Math.min(12, n)); renderLib();
+    };
+    $('libCsv').onclick = function () { csvFrom('libTable', 'caged_shape_library_fret_' + libFret + '.csv'); };
+    renderAll();
+  }
+  init();
+}());
+</script>
+</body>
+</html>
